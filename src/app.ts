@@ -1,11 +1,13 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import { errorHandler } from "./middlewares/error-handler.js";
+import routes from "./routes/index.js";
 
 const app: Express = express();
 
 app.use(cors());
 app.use(express.json());
-
-// API routes will be mounted here when backend modules are introduced.
+app.use(routes);
+app.use(errorHandler);
 
 export default app;
