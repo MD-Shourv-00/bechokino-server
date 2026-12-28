@@ -1,10 +1,11 @@
 import { Router } from "express";
+import { authenticate } from "../../middlewares/authenticate.js";
+import { authorize } from "../../middlewares/authorize.js";
 import { requireApprovedSeller } from "../../middlewares/require-approved-seller.js";
-import { requireAuthenticatedUser } from "../../middlewares/require-authenticated-user.js";
 import * as sellerController from "./seller.controller.js";
 
 const sellerRouter = Router();
-sellerRouter.use(requireAuthenticatedUser, requireApprovedSeller);
+sellerRouter.use(authenticate, authorize("seller"), requireApprovedSeller);
 
 sellerRouter.get("/stats", sellerController.getOverview);
 sellerRouter.get("/analytics", sellerController.getAnalytics);

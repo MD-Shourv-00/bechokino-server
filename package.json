@@ -9,14 +9,16 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "migrate:auth-collections": "tsx src/scripts/migrate-auth-collections.ts"
   },
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.32",
+    "better-auth": "^1.7.32",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "jose": "^6.3.1",
-    "mongodb": "^8.0.0",
+    "mongodb": "^7.10.1",
     "stripe": "^23.4.0"
   },
   "devDependencies": {

@@ -177,7 +177,7 @@ export async function getAdminStats(): Promise<Record<string, unknown>> {
             totalUsers: { $sum: 1 },
             totalBuyers: {
               $sum: {
-                $cond: [{ $in: ["$role", ["user", "buyer", "customer"]] }, 1, 0],
+                $cond: [{ $eq: ["$role", "buyer"] }, 1, 0],
               },
             },
             totalSellers: { $sum: { $cond: [{ $eq: ["$role", "seller"] }, 1, 0] } },

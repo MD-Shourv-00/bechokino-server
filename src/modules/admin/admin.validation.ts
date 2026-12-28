@@ -31,7 +31,7 @@ import type {
   UserStatusFilter,
 } from "./admin.interface.js";
 
-const USER_ROLES = ["user", "buyer", "customer", "seller", "admin"] as const;
+const USER_ROLES = ["buyer", "seller", "admin"] as const;
 const USER_STATUSES: readonly UserStatusFilter[] = ["active", "banned"];
 const APPLICATION_STATUSES: readonly SellerApplicationStatus[] = [
   "pending",

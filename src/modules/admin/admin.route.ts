@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { requireAdmin } from "../../middlewares/require-admin.js";
-import { requireAuthenticatedUser } from "../../middlewares/require-authenticated-user.js";
+import { authenticate } from "../../middlewares/authenticate.js";
+import { authorize } from "../../middlewares/authorize.js";
 import * as adminController from "./admin.controller.js";
 
 const adminRouter = Router();
-adminRouter.use(requireAuthenticatedUser, requireAdmin);
+adminRouter.use(authenticate, authorize("admin"));
 
 // Overview & analytics
 adminRouter.get("/stats", adminController.getOverview);

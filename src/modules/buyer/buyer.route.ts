@@ -1,10 +1,20 @@
 import { Router } from "express";
-import { requireAuthenticatedUser } from "../../middlewares/require-authenticated-user.js";
-import { requireBuyerAccess } from "../../middlewares/require-buyer-access.js";
+import { authenticate } from "../../middlewares/authenticate.js";
+import { authorize } from "../../middlewares/authorize.js";
 import * as buyerController from "./buyer.controller.js";
 
 const buyerRouter = Router();
-buyerRouter.use(requireAuthenticatedUser, requireBuyerAccess);
+// Scope auth middleware to buyer route prefixes only so it cannot intercept
+// seller/admin (or future public) API paths.
+for (const prefix of [
+  "/api/user",
+  "/api/orders",
+  "/api/users",
+  "/api/reviews",
+  "/api/seller-applications",
+]) {
+  buyerRouter.use(prefix, authenticate, authorize("buyer"));
+}
 
 buyerRouter.get("/api/user/stats", buyerController.getOverview);
 

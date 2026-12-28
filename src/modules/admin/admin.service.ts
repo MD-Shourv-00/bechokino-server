@@ -50,8 +50,6 @@ import {
   userDto,
 } from "./admin.shared.js";
 
-const BUYER_ROLES = new Set(["user", "buyer", "customer"]);
-
 function isDuplicateKey(error: unknown): boolean {
   return error instanceof MongoServerError && error.code === 11000;
 }
@@ -223,7 +221,7 @@ export async function promoteUser(
     if (currentRole === "seller" && target.sellerStatus === "approved") {
       throw new ApiError(409, "This account is already an approved seller.");
     }
-    if (currentRole !== "seller" && !BUYER_ROLES.has(currentRole)) {
+    if (currentRole !== "seller" && currentRole !== "buyer") {
       throw new ApiError(409, "Only buyer accounts can be promoted to seller.");
     }
     await users.updateOne(

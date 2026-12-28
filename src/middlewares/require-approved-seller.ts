@@ -1,6 +1,10 @@
 import type { RequestHandler } from "express";
 import { ApiError } from "../utils/api-error.js";
 
+/**
+ * Require an approved seller. Must run after `authenticate` and
+ * `authorize("seller")`.
+ */
 export const requireApprovedSeller: RequestHandler = (request, _response, next) => {
   const user = request.authenticatedUser;
   if (!user) {

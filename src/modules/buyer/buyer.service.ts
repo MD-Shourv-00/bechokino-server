@@ -106,7 +106,7 @@ async function requireBuyerDocument(buyer: AuthenticatedPrincipal): Promise<Buye
     .collection<BuyerUserDocument>("users")
     .findOne({ _id: { $in: idCandidates(buyer.id) } });
   if (!user) {
-    throw new ApiError(401, "The account for this access token was not found.");
+    throw new ApiError(401, "The account for this session was not found.");
   }
   return user;
 }
@@ -562,7 +562,7 @@ export async function createSellerApplication(
 ): Promise<Record<string, unknown>> {
   const db = getDatabase();
   const user = await requireBuyerDocument(buyer);
-  if (!["user", "buyer", "customer"].includes(user.role ?? "")) {
+  if (user.role !== "buyer") {
     throw new ApiError(409, "Only a buyer account can apply to become a seller.");
   }
 
