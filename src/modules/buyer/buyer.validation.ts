@@ -1,6 +1,7 @@
 import { ApiError } from "../../utils/api-error.js";
 import type {
   BuyerProfileUpdateInput,
+  CreateOrderInput,
   CreateReviewInput,
   CreateSellerApplicationInput,
 } from "./buyer.interface.js";
@@ -67,6 +68,21 @@ export function parseCreateReview(value: unknown): CreateReviewInput {
     orderId,
     rating: record.rating,
     comment: readString(record.comment, "comment", 10, 1000),
+  };
+}
+
+export function parseCreateOrder(value: unknown): CreateOrderInput {
+  const record = asRecord(value);
+  rejectUnknownFields(record, new Set(["listingId", "shippingAddress"]));
+
+  const listingId = readString(record.listingId, "listingId", 24, 24);
+  if (!/^[\da-f]{24}$/i.test(listingId)) {
+    throw new ApiError(400, "listingId must be a valid MongoDB id.");
+  }
+
+  return {
+    listingId,
+    shippingAddress: readString(record.shippingAddress, "shippingAddress", 5, 500),
   };
 }
 

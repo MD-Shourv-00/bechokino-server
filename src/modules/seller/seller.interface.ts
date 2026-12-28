@@ -53,6 +53,7 @@ export interface SellerOrderDocument {
   status: OrderStatus;
   paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
   shippingAddress?: unknown;
+  stripeSessionId?: string;
   createdAt: Date;
   updatedAt?: Date;
 }

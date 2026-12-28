@@ -18,6 +18,7 @@ for (const prefix of [
 
 buyerRouter.get("/api/user/stats", buyerController.getOverview);
 
+buyerRouter.post("/api/orders", buyerController.createOrder);
 buyerRouter.get("/api/orders/me", buyerController.getOrders);
 buyerRouter.get("/api/orders/:orderId", buyerController.getOrder);
 buyerRouter.patch("/api/orders/:orderId/deliver", buyerController.markOrderDelivered);

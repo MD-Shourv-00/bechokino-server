@@ -34,6 +34,11 @@ export interface CreateReviewInput {
   comment: string;
 }
 
+export interface CreateOrderInput {
+  listingId: string;
+  shippingAddress: string;
+}
+
 export interface CreateSellerApplicationInput {
   businessName: string;
   businessDescription: string;

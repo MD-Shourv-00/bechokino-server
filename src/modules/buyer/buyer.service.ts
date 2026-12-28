@@ -1,5 +1,11 @@
 import { MongoServerError, ObjectId, type Filter } from "mongodb";
 import { getDatabase } from "../../config/db.js";
+import {
+  getClientBaseUrl,
+  getStripeClient,
+  getStripeCurrency,
+  toStripeMinorUnits,
+} from "../../config/stripe.js";
 import type { AuthenticatedPrincipal } from "../../types/auth.js";
 import { ApiError } from "../../utils/api-error.js";
 import type { PageOptions, SellerListingDocument, SellerOrderDocument, SellerUserDocument } from "../seller/seller.interface.js";
@@ -8,6 +14,7 @@ import type {
   BuyerOrderList,
   BuyerReviewDocument,
   BuyerUserDocument,
+  CreateOrderInput,
   CreateReviewInput,
   CreateSellerApplicationInput,
   BuyerProfileUpdateInput,
@@ -594,4 +601,162 @@ export async function createSellerApplication(
   }
 
   return sellerApplicationDto(created) ?? {};
+}
+
+/**
+ * Create (or reuse) the buyer's pending order for an active listing and start
+ * a Stripe Checkout Session. The amount always comes from the listing document,
+ * never from the request body. Callers must already be authorized as `buyer`.
+ */
+export async function createOrder(
+  buyer: AuthenticatedPrincipal,
+  input: CreateOrderInput,
+): Promise<Record<string, unknown>> {
+  const db = getDatabase();
+  const orders = db.collection<SellerOrderDocument>("orders");
+  const listingObjectId = listingIdFromParam(input.listingId);
+
+  const listing = await db.collection<SellerListingDocument>("listings").findOne({
+    _id: listingObjectId,
+    status: "active",
+    isDeleted: { $ne: true },
+  });
+  if (!listing) {
+    throw new ApiError(404, "This listing is no longer available.");
+  }
+  if (idString(listing.sellerId) === buyer.id) {
+    throw new ApiError(403, "You cannot order your own listing.");
+  }
+
+  const buyerDoc = await requireBuyerDocument(buyer);
+  const buyerIds = idCandidates(buyer.id);
+  const listingIds: Array<ObjectId | string> = [listing._id, idString(listing._id)];
+
+  const blockingOrder = await orders.findOne({
+    buyerId: { $in: buyerIds },
+    listingId: { $in: listingIds },
+    $or: [
+      { paymentStatus: "paid" },
+      { status: { $in: ["confirmed", "shipped", "delivered"] } },
+    ],
+  });
+  if (blockingOrder) {
+    throw new ApiError(409, "You already have an active or completed order for this listing.");
+  }
+
+  const now = new Date();
+  const pendingOrder = await orders.findOne({
+    buyerId: { $in: buyerIds },
+    listingId: { $in: listingIds },
+    status: "pending",
+    paymentStatus: "unpaid",
+  });
+
+  let order: SellerOrderDocument;
+  let createdOrder = false;
+  if (pendingOrder) {
+    order = {
+      ...pendingOrder,
+      amount: listing.price,
+      shippingAddress: input.shippingAddress,
+      updatedAt: now,
+    };
+    await orders.updateOne(
+      { _id: pendingOrder._id },
+      {
+        $set: {
+          amount: listing.price,
+          shippingAddress: input.shippingAddress,
+          updatedAt: now,
+        },
+      },
+    );
+  } else {
+    order = {
+      _id: new ObjectId(),
+      buyerId: buyerDoc._id,
+      sellerId: listing.sellerId,
+      listingId: listing._id,
+      amount: listing.price,
+      status: "pending",
+      paymentStatus: "unpaid",
+      shippingAddress: input.shippingAddress,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await orders.insertOne(order);
+    createdOrder = true;
+  }
+
+  const orderId = idString(order._id);
+  let checkoutUrl: string;
+  let stripeSessionId: string;
+
+  try {
+    const stripe = getStripeClient();
+    const clientBaseUrl = getClientBaseUrl();
+    const currency = getStripeCurrency();
+    const buyerEmail = typeof buyerDoc.email === "string" ? buyerDoc.email.trim() : "";
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency,
+            unit_amount: toStripeMinorUnits(order.amount, currency),
+            product_data: { name: listing.title.slice(0, 120) },
+          },
+        },
+      ],
+      success_url: `${clientBaseUrl}/dashboard/user/orders/${orderId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${clientBaseUrl}/listings/${idString(listing._id)}?payment=cancelled`,
+      client_reference_id: orderId,
+      metadata: {
+        orderId,
+        listingId: idString(listing._id),
+        buyerId: buyer.id,
+        sellerId: idString(listing.sellerId),
+      },
+      ...(buyerEmail ? { customer_email: buyerEmail } : {}),
+    });
+
+    if (!session.url) {
+      throw new ApiError(502, "The payment provider did not return a checkout URL.");
+    }
+    checkoutUrl = session.url;
+    stripeSessionId = session.id;
+  } catch (error) {
+    if (createdOrder) {
+      await orders
+        .deleteOne({ _id: order._id, status: "pending", paymentStatus: "unpaid" })
+        .catch(() => undefined);
+    }
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    console.error("Stripe Checkout Session creation failed.");
+    throw new ApiError(502, "Could not start the payment checkout. Please try again.");
+  }
+
+  const updatedAt = new Date();
+  await orders.updateOne(
+    { _id: order._id, status: "pending", paymentStatus: "unpaid" },
+    { $set: { stripeSessionId, updatedAt } },
+  );
+
+  return {
+    order: {
+      id: orderId,
+      listingId: idString(listing._id),
+      sellerId: idString(listing.sellerId),
+      amount: order.amount,
+      status: "pending",
+      paymentStatus: "unpaid",
+      shippingAddress: input.shippingAddress,
+      createdAt: toIso(order.createdAt),
+      updatedAt: updatedAt.toISOString(),
+    },
+    checkoutUrl,
+  };
 }

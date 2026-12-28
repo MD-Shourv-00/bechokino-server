@@ -2,7 +2,12 @@ import type { Request, RequestHandler, Response } from "express";
 import type { AuthenticatedPrincipal } from "../../types/auth.js";
 import { ApiError } from "../../utils/api-error.js";
 import * as buyerService from "./buyer.service.js";
-import { parseBuyerProfileUpdate, parseCreateReview, parseSellerApplication } from "./buyer.validation.js";
+import {
+  parseBuyerProfileUpdate,
+  parseCreateOrder,
+  parseCreateReview,
+  parseSellerApplication,
+} from "./buyer.validation.js";
 import { parseOrderStatus, parsePageOptions, parsePathParam } from "../seller/seller.validation.js";
 
 function currentBuyer(request: Request): AuthenticatedPrincipal {
@@ -36,6 +41,16 @@ export const getOrders: RequestHandler = async (request, response) => {
   const status = parseOrderStatus(request.query.status);
   const result = await buyerService.getBuyerOrders(currentBuyer(request), page, status);
   sendSuccess(response, "Buyer orders loaded.", result.items, result.meta);
+};
+
+export const createOrder: RequestHandler = async (request, response) => {
+  const input = parseCreateOrder(request.body as unknown);
+  const data = await buyerService.createOrder(currentBuyer(request), input);
+  response.status(201).json({
+    success: true,
+    message: "Order created and checkout session started.",
+    data,
+  });
 };
 
 export const getOrder: RequestHandler = async (request, response) => {
