@@ -43,13 +43,11 @@ const ORDER_PAYMENT_STATUSES: readonly OrderPaymentStatus[] = [
   "unpaid",
   "paid",
   "failed",
-  "refunded",
 ];
 const PAYMENT_RECORD_STATUSES: readonly PaymentRecordStatus[] = [
   "pending",
   "paid",
   "failed",
-  "refunded",
 ];
 const LISTING_STATUSES: readonly ListingStatus[] = [
   "pending",

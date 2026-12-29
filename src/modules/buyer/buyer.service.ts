@@ -257,7 +257,7 @@ export async function getBuyerOverview(
     db.collection<SellerOrderDocument>("orders").countDocuments(filter),
     db.collection<SellerOrderDocument>("orders").countDocuments({
       ...filter,
-      status: { $in: ["pending", "confirmed", "shipped"] },
+      status: { $in: ["pending", "confirmed", "processing", "shipped"] },
     }),
     db.collection<SellerOrderDocument>("orders").countDocuments({ ...filter, status: "delivered" }),
     requireBuyerDocument(buyer),
@@ -637,7 +637,7 @@ export async function createOrder(
     listingId: { $in: listingIds },
     $or: [
       { paymentStatus: "paid" },
-      { status: { $in: ["confirmed", "shipped", "delivered"] } },
+      { status: { $in: ["confirmed", "processing", "shipped", "delivered"] } },
     ],
   });
   if (blockingOrder) {

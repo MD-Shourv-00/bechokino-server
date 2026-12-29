@@ -192,7 +192,7 @@ function paidOrderFilter(seller: AuthenticatedPrincipal): Filter<SellerOrderDocu
   return {
     sellerId: { $in: idCandidates(seller.id) },
     paymentStatus: "paid",
-    status: { $nin: ["cancelled", "refunded"] },
+    status: { $nin: ["cancelled"] },
   };
 }
 
@@ -320,7 +320,7 @@ export async function getOverview(seller: AuthenticatedPrincipal): Promise<Recor
       db.collection<SellerOrderDocument>("orders").countDocuments(orderFilter),
       db.collection<SellerOrderDocument>("orders").countDocuments({
         ...orderFilter,
-        status: { $in: ["pending", "confirmed", "shipped"] },
+        status: { $in: ["pending", "confirmed", "processing", "shipped"] },
       }),
       db.collection<SellerOrderDocument>("orders").countDocuments({
         ...orderFilter,
@@ -552,14 +552,14 @@ export async function getSellerOrder(
   return enriched;
 }
 
-export async function markOrderShipped(
+export async function markOrderProcessing(
   seller: AuthenticatedPrincipal,
   orderId: string,
 ): Promise<Record<string, unknown>> {
   const db = getDatabase();
   const order = await requireOwnedOrder(seller, orderId);
   if (order.status !== "confirmed" || order.paymentStatus !== "paid") {
-    throw new ApiError(409, "Only confirmed, paid orders can be marked shipped.");
+    throw new ApiError(409, "Only confirmed, paid orders can be marked as processing.");
   }
 
   const result = await db.collection<SellerOrderDocument>("orders").updateOne(
@@ -568,6 +568,40 @@ export async function markOrderShipped(
       sellerId: { $in: idCandidates(seller.id) },
       status: "confirmed",
       paymentStatus: "paid",
+    },
+    { $set: { status: "processing", updatedAt: new Date() } },
+  );
+
+  if (result.modifiedCount !== 1) {
+    throw new ApiError(409, "Order changed while it was being updated. Refresh and try again.");
+  }
+  return getSellerOrder(seller, orderId);
+}
+
+export async function markOrderShipped(
+  seller: AuthenticatedPrincipal,
+  orderId: string,
+): Promise<Record<string, unknown>> {
+  const db = getDatabase();
+  const order = await requireOwnedOrder(seller, orderId);
+  if (
+    (order.status !== "confirmed" && order.status !== "processing") ||
+    order.paymentStatus !== "paid"
+  ) {
+    throw new ApiError(
+      409,
+      "Only confirmed or processing, paid orders can be marked shipped.",
+    );
+  }
+
+  const result = await db.collection<SellerOrderDocument>("orders").updateOne(
+    {
+      _id: order._id,
+      sellerId: { $in: idCandidates(seller.id) },
+      $or: [
+        { status: "confirmed", paymentStatus: "paid" },
+        { status: "processing", paymentStatus: "paid" },
+      ],
     },
     { $set: { status: "shipped", updatedAt: new Date() } },
   );

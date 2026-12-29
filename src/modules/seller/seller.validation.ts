@@ -27,10 +27,10 @@ const LISTING_STATUSES: readonly ListingStatus[] = [
 const ORDER_STATUSES: readonly OrderStatus[] = [
   "pending",
   "confirmed",
+  "processing",
   "shipped",
   "delivered",
   "cancelled",
-  "refunded",
 ];
 
 const LISTING_FIELDS = new Set([

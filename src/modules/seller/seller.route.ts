@@ -18,6 +18,7 @@ sellerRouter.delete("/listings/:listingId", sellerController.deleteListing);
 
 sellerRouter.get("/orders", sellerController.getOrders);
 sellerRouter.get("/orders/:orderId", sellerController.getOrder);
+sellerRouter.patch("/orders/:orderId/process", sellerController.processOrder);
 sellerRouter.patch("/orders/:orderId/ship", sellerController.shipOrder);
 
 sellerRouter.get("/profile", sellerController.getProfile);

@@ -25,6 +25,15 @@ export function getStripeCurrency(): string {
   return configured || "bdt";
 }
 
+/** Server-only Stripe webhook signing secret used to verify raw event payloads. */
+export function getStripeWebhookSecret(): string {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!secret) {
+    throw new ApiError(503, "Payment verification is not configured.");
+  }
+  return secret;
+}
+
 /** Client origin used to build Stripe Checkout success/cancel redirect URLs. */
 export function getClientBaseUrl(): string {
   for (const entry of [process.env.CLIENT_URL, process.env.BETTER_AUTH_URL]) {

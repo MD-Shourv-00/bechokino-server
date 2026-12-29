@@ -5,10 +5,10 @@ export type ListingStatus = "pending" | "approved" | "active" | "rejected" | "so
 export type OrderStatus =
   | "pending"
   | "confirmed"
+  | "processing"
   | "shipped"
   | "delivered"
-  | "cancelled"
-  | "refunded";
+  | "cancelled";
 
 export interface SellerListingDocument {
   _id: ObjectId;
@@ -51,7 +51,7 @@ export interface SellerOrderDocument {
   listingId: ObjectId | string;
   amount: number;
   status: OrderStatus;
-  paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
+  paymentStatus: "unpaid" | "paid" | "failed";
   shippingAddress?: unknown;
   stripeSessionId?: string;
   createdAt: Date;

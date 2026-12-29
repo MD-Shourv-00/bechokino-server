@@ -101,6 +101,14 @@ export const getOrder: RequestHandler = async (request, response) => {
   sendSuccess(response, "Order loaded.", data);
 };
 
+export const processOrder: RequestHandler = async (request, response) => {
+  const data = await sellerService.markOrderProcessing(
+    currentSeller(request),
+    parsePathParam(request.params.orderId, "orderId"),
+  );
+  sendSuccess(response, "Order marked as processing.", data);
+};
+
 export const shipOrder: RequestHandler = async (request, response) => {
   const data = await sellerService.markOrderShipped(
     currentSeller(request),

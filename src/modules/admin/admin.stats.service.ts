@@ -91,14 +91,14 @@ function monthMap<T>(keys: string[], defaultValue: () => T): Map<string, T> {
 /**
  * Verified revenue pipeline.
  *
- * - Only `payments.status === "paid"` records count; pending/failed/refunded
+ * - Only `payments.status === "paid"` records count; pending/failed
  *   payments are excluded.
  * - Duplicate paid records for the same order are collapsed to a single
  *   amount (the earliest paid record wins), matching the documented
  *   "one successful payment per order" rule.
  * - The linked order must exist, be `paymentStatus: "paid"` and must not be
- *   `cancelled` or `refunded`, so refunded/cancelled orders never count even
- *   if a stale paid payment record remains.
+ *   `cancelled`, so cancelled orders never count even if a stale paid payment
+ *   record remains.
  * - Revenue is bucketed by the paid payment's `createdAt` (UTC) because the
  *   payments schema has no `paidAt` field.
  */
@@ -130,7 +130,7 @@ function verifiedPaidPipeline(fromDate?: Date): Array<Record<string, unknown>> {
           {
             $match: {
               paymentStatus: "paid",
-              status: { $nin: ["cancelled", "refunded"] },
+              status: { $nin: ["cancelled"] },
             },
           },
           { $project: { _id: 1 } },

@@ -9,8 +9,8 @@ import type {
 } from "../seller/seller.interface.js";
 
 export type SellerApplicationStatus = "pending" | "approved" | "rejected";
-export type OrderPaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
-export type PaymentRecordStatus = "pending" | "paid" | "failed" | "refunded";
+export type OrderPaymentStatus = "unpaid" | "paid" | "failed";
+export type PaymentRecordStatus = "pending" | "paid" | "failed";
 export type AdminRole = "seller" | "admin";
 
 export type SellerStatusFilter = "pending" | "approved" | "rejected";
