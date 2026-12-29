@@ -1,5 +1,6 @@
 import { Router } from "express";
 import adminRouter from "../modules/admin/admin.route.js";
+import aiRouter from "../modules/ai/ai.route.js";
 import buyerRouter from "../modules/buyer/buyer.route.js";
 import categoriesRouter from "../modules/categories/categories.route.js";
 import listingsRouter from "../modules/listings/listings.route.js";
@@ -13,5 +14,6 @@ routes.use("/api/seller", sellerRouter);
 routes.use("/api/admin", adminRouter);
 routes.use(categoriesRouter);
 routes.use(listingsRouter);
+routes.use(aiRouter);
 
 export default routes;
