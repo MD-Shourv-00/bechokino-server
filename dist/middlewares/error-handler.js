@@ -1,0 +1,19 @@
+import { ApiError } from "../utils/api-error.js";
+export const errorHandler = (error, _request, response, next) => {
+    if (response.headersSent) {
+        next(error instanceof Error ? error : new Error("Request failed."));
+        return;
+    }
+    if (error instanceof ApiError) {
+        response.status(error.statusCode).json({
+            success: false,
+            message: error.message,
+        });
+        return;
+    }
+    console.error("Unhandled API error.");
+    response.status(500).json({
+        success: false,
+        message: "An unexpected server error occurred.",
+    });
+};
